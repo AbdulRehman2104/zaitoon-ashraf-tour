@@ -1,0 +1,12 @@
+# Camera originals (very large, not needed for the tour)
+/GROUND/
+/FIRST FLOOR/
+/2ND FLOOR/
+*.insv
+*.lrv
+
+# Built kiosk file: made with  node build.mjs  (over GitHub's 100 MB limit)
+/Zaitoon-Ashraf-Tour.html
+
+/.claude/
+*.exe

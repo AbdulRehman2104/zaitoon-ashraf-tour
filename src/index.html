@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#071a38">
+  <title>Zaitoon Ashraf IT Park — Virtual Tour</title>
+  <meta name="description" content="360° virtual tour of Saylani IT, Zaitoon Ashraf IT Park.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23071a38'/%3E%3Cpath d='M16 6l10 5-10 5-10-5z' fill='%23fff'/%3E%3Cpath d='M6 16l10 5 10-5M6 21l10 5 10-5' fill='none' stroke='%232076ee' stroke-width='2.5'/%3E%3C/svg%3E">
+  <script>
+    // Phones get the light version: smaller photos, a simpler 3D building and flat buttons. (?lite=1 and ?lite=0 are for testing.)
+    window.TOUR_LITE = /[?&]lite=\d/.test(location.search) ? /[?&]lite=1/.test(location.search) :
+      (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && Math.min(screen.width, screen.height) < 900;
+  </script>
+  <!-- build:css -->
+</head>
+<body>
+  <div id="boot" class="boot">
+    <svg viewBox="0 0 120 132" aria-hidden="true">
+      <g style="--i:4"><path d="M60 100l44-22v10l-44 22-44-22v-10z"/><path class="t" d="M60 56l44 22-44 22-44-22z"/></g>
+      <g style="--i:3"><path d="M60 82l44-22v10l-44 22-44-22v-10z"/><path class="t" d="M60 38l44 22-44 22-44-22z"/></g>
+      <g style="--i:2"><path d="M60 64l44-22v10l-44 22-44-22v-10z"/><path class="t" d="M60 20l44 22-44 22-44-22z"/></g>
+      <g style="--i:1"><path d="M60 46l44-22v10l-44 22-44-22v-10z"/><path class="t" d="M60 2l44 22-44 22-44-22z"/></g>
+    </svg>
+    <span>Loading the tour</span>
+  </div>
+  <div id="app">
+    <div id="panorama" aria-label="360 degree view. Drag to look around."></div>
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <button id="kHomeBtn" class="k-homebtn" type="button" aria-label="All floors">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></svg>
+        <span>Floors</span>
+      </button>
+      <button id="menuBtn" class="icon-btn" aria-label="Open room list" aria-controls="drawer" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="brand">
+        <img id="brandLogo" alt="" hidden>
+        <span id="brandName" class="brand-name">Saylani IT</span>
+        <span class="brand-sub">Virtual Tour</span>
+      </div>
+      <button id="kDay" class="k-daynight" type="button" role="switch" aria-checked="false" aria-label="Night view" hidden></button>
+      <div class="topbar-actions">
+        <button id="tourBtn" class="icon-btn" aria-pressed="false" title="Start auto tour" aria-label="Start auto tour">
+          <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>
+          <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+        </button>
+        <button id="rotateBtn" class="icon-btn" aria-label="Auto-rotate" aria-pressed="true" title="Auto-rotate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
+        </button>
+        <button id="planetBtn" class="icon-btn" aria-label="Little planet view" aria-pressed="false" title="Little planet view" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.2"/><path d="M17 9.2c2.9-.5 4.7-.2 5 .9.5 1.9-3.7 4.7-9.3 6.2S2.5 17.2 2 15.3c-.3-1.1 1.1-2.5 3.6-3.9"/></svg>
+        </button>
+        <button id="mapBtn" class="icon-btn" aria-label="Floor plan" aria-pressed="false" title="Floor plan" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
+        </button>
+        <button id="shareBtn" class="icon-btn" aria-label="Copy link to this room" title="Copy link to this room">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>
+        </button>
+        <button id="fullscreenBtn" class="icon-btn" aria-label="Fullscreen" title="Fullscreen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Park + room list -->
+    <aside id="drawer" class="drawer" aria-label="IT parks and rooms">
+      <div class="drawer-head">
+        <h2>IT Parks</h2>
+        <button id="closeDrawer" class="icon-btn" aria-label="Close room list">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div id="parkTabs" class="park-tabs"></div>
+      <h3 class="rooms-title">Rooms</h3>
+      <ul id="roomList" class="room-list"></ul>
+    </aside>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <!-- Zoom -->
+    <div class="zoom-ctrl">
+      <button id="zoomIn" class="icon-btn" aria-label="Zoom in" title="Zoom in">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <button id="zoomOut" class="icon-btn" aria-label="Zoom out" title="Zoom out">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+      </button>
+    </div>
+
+    <!-- Current room + prev/next -->
+    <nav class="scene-bar" aria-label="Room navigation">
+      <button id="prevBtn" class="icon-btn" aria-label="Previous room">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <div class="scene-chip">
+        <span id="chipPark"></span>
+        <strong id="chipScene"></strong>
+      </div>
+      <button id="nextBtn" class="icon-btn" aria-label="Next room">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </nav>
+
+    <!-- Floor plan (mini map; enlarges; 2D / 3D) -->
+    <div id="mapScrim" class="scrim map-scrim" hidden></div>
+    <section id="map" class="map" aria-label="Floor plan" hidden>
+      <div class="map-head">
+        <span id="mapTitle" class="map-title">Floor plan</span>
+        <button id="map3dBtn" class="map-chip" type="button" aria-pressed="false">3D</button>
+        <button id="mapSizeBtn" class="map-chip" type="button" aria-label="Enlarge map">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>
+        </button>
+      </div>
+      <div id="mapViewport" class="map-viewport">
+        <div class="map-plane">
+          <img id="mapImg" alt="Floor plan" draggable="false">
+          <div id="mapPins" class="map-pins"></div>
+          <span id="mapMark" class="map-mark" hidden></span>
+        </div>
+      </div>
+      <p class="map-hint"><span class="hint-2d">Tap a dot to jump to that room</span><span class="hint-3d">Drag to turn the 3D map · tap a dot to jump there</span></p>
+    </section>
+
+    <!-- Info hotspot card -->
+    <section id="infoCard" class="info-card" role="dialog" aria-labelledby="infoTitle" hidden>
+      <button id="infoClose" class="icon-btn" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <img id="infoImg" alt="" hidden>
+      <h3 id="infoTitle"></h3>
+      <p id="infoText"></p>
+      <a id="infoLink" target="_blank" rel="noopener" hidden>Learn more →</a>
+    </section>
+
+    <!-- Edit mode (open the page with ?edit at the end of the address) -->
+    <section id="editPanel" class="edit-panel" hidden>
+      <div class="edit-head">
+        <strong>Edit mode</strong>
+        <code id="editScene"></code>
+        <button id="editClose" class="icon-btn small" aria-label="Close edit mode">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <p class="edit-hint">Click a spot in the photo to get its position. Drag to look around.</p>
+      <div class="edit-coords">yaw <b id="editYaw">–</b> · pitch <b id="editPitch">–</b></div>
+      <label class="edit-label" for="editTarget">Arrow goes to</label>
+      <select id="editTarget"></select>
+      <div class="edit-actions">
+        <button type="button" data-copy="link">Copy arrow (link hotspot)</button>
+        <button type="button" data-copy="info">Copy info point</button>
+        <button type="button" data-copy="start">Copy current view as start</button>
+      </div>
+      <div class="edit-sep">Floor plan</div>
+      <p class="edit-hint">Turn the view to face the <b>top</b> of the plan, click this room's spot on the 2D map, then copy.</p>
+      <div class="edit-actions">
+        <button type="button" data-copy="map">Copy map position</button>
+      </div>
+      <textarea id="editOutput" rows="3" readonly spellcheck="false" aria-label="Generated code"></textarea>
+      <details id="editChecks">
+        <summary>Checks <span id="checkCount"></span></summary>
+        <ul id="problemList"></ul>
+      </details>
+    </section>
+
+    <!-- Kiosk: looking direction, floor lift, places on this floor, guided-tour caption -->
+    <div id="kRadar" class="k-radar" aria-hidden="true">
+      <svg viewBox="0 0 120 120">
+        <defs><radialGradient id="kCone" gradientUnits="userSpaceOnUse" cx="60" cy="60" r="56"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#9cc4ff" stop-opacity=".16"/></radialGradient></defs>
+        <circle class="r-in" cx="60" cy="60" r="44"/><circle class="r-in" cx="60" cy="60" r="24"/>
+        <g id="kRadarDots"></g>
+        <path id="kRadarCone" class="r-cone" d="M60 60L28 14.2A56 56 0 0 1 92 14.2Z"/>
+        <circle class="r-me" cx="60" cy="60" r="6"/>
+      </svg>
+    </div>
+    <!-- left: floors and the places on this floor · right: cards about this place · small screens: a bar at the bottom opens both -->
+    <aside id="kSide" class="k-side">
+      <nav id="kLift" class="k-lift" aria-label="Floors"></nav>
+      <div class="k-side-head">
+        <span id="kCount"></span>
+        <button id="kSideHide" class="k-fold" type="button" aria-label="Hide the list of places"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+      </div>
+      <nav id="kRooms" class="k-rooms" aria-label="Places on this floor"></nav>
+    </aside>
+    <section id="kCards" class="k-cards" aria-label="About this place">
+      <div class="k-cards-head">
+        <span>About this place</span>
+        <button id="kCardsHide" class="k-fold" type="button" aria-label="Hide the cards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+      </div>
+      <div id="kStack" class="k-stack"></div>
+    </section>
+    <button id="kSideShow" class="k-tab k-tab-left" type="button" aria-label="Show the list of places">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h5v4H4zM4 14.5h5v4H4zM12.5 7.5H20M12.5 16.5H20"/></svg><span>Places</span>
+    </button>
+    <button id="kCardsShow" class="k-tab k-tab-right" type="button" aria-label="Show cards about this place">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8.5h11.5v11H8zM5 16V5h12"/></svg><span>Details</span>
+    </button>
+    <div id="kDock" class="k-dock"></div>
+    <div id="kTour" class="k-tour" aria-hidden="true">
+      <div><span id="kTourFloor"></span><strong id="kTourName"></strong></div>
+      <div id="kTourBar" class="k-tour-bar"></div>
+      <small>Touch the screen to look around yourself</small>
+    </div>
+
+    <!-- Kiosk: home screen. The 3D building is drawn by assets/js/building.js -->
+    <section id="home" class="k-home" aria-label="Choose a floor">
+      <canvas id="kBuilding" class="k-building" aria-label="3D model of the building. Drag to turn it, tap a floor to open it."></canvas>
+      <svg id="kLines" class="k-lines" aria-hidden="true"></svg>
+      <header class="k-home-top">
+        <img id="kLogo" class="k-logo" alt="Saylani IT Training">
+        <div class="k-top-right">
+          <div id="kClock" class="k-clock"></div>
+          <button id="kFull" class="k-fs" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            <span>Full screen</span>
+          </button>
+        </div>
+      </header>
+      <div class="k-home-main">
+        <div class="k-hero">
+          <h1 id="kTitle"></h1>
+          <p id="kSub" class="k-sub"></p>
+          <div class="k-cta">
+            <button id="kWatch" class="k-btn k-btn-main" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg><span>Start guided tour</span>
+            </button>
+            <button id="kOverBtn" class="k-btn" type="button">
+              <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/></svg><span>Building overview</span>
+            </button>
+            <button id="kGate" class="k-btn" type="button">Main entrance</button>
+            <button id="kHomeDay" class="k-daynight" type="button" role="switch" aria-checked="true" aria-label="Night view"></button>
+          </div>
+        </div>
+        <div id="kStage" class="k-stage"></div>
+        <div id="kFloors" class="k-floors"></div>
+      </div>
+      <!-- Building overview: numbers and every room on the left, the opened floor with its rooms beside it, the chosen room on the right -->
+      <div id="kPins" class="k-pins"></div>
+      <section id="kOver" class="k-over" aria-label="Building overview" aria-hidden="true">
+        <div class="k-over-panel">
+          <div class="k-over-head">
+            <button id="kOverBack" class="k-over-x" type="button" aria-label="Close the overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <div><strong>Building overview</strong><span id="kOverSub"></span></div>
+          </div>
+          <div id="kStats" class="k-stats"></div>
+          <div id="kDir" class="k-dir"></div>
+        </div>
+        <div id="kOverStage" class="k-over-stage">
+          <div class="k-zoom">
+            <button id="kZoomIn" type="button" aria-label="Closer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button id="kZoomOut" type="button" aria-label="Further away"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <button id="kZoomHome" type="button" aria-label="Back to the front of the building"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+          </div>
+        </div>
+        <article id="kRoomCard" class="k-rcard" aria-live="polite" hidden>
+          <button id="kRoomX" class="k-over-x" type="button" aria-label="Show the whole floor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <img id="kRoomImg" alt="">
+          <div class="k-rcard-body">
+            <span id="kRoomType" class="k-rcard-type"></span>
+            <h2 id="kRoomName"></h2>
+            <p id="kRoomText"></p>
+            <div id="kRoomViews" class="k-rviews"></div>
+            <button id="kRoomGo" class="k-btn k-btn-main" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg><span>Enter in 360°</span></button>
+          </div>
+        </article>
+      </section>
+    </section>
+    <div id="kFlash" class="k-flash" aria-hidden="true">
+      <img id="kFlashLogo" class="k-flash-logo" alt="" hidden>
+      <span id="kFlashNum"></span>
+      <strong id="kFlashName"></strong>
+      <span id="kFlashSub"></span>
+    </div>
+
+    <div id="hint" class="hint" aria-hidden="true">Drag to look around · tap the arrows to walk</div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="fatal" class="fatal" hidden></div>
+  </div>
+
+  <!-- build:js -->
+  <script>
+    // If the tour did not start, the other files are probably missing — usually because
+    // index.html was opened from inside the ZIP without extracting it first.
+    window.addEventListener('load', function () {
+      if (window.TourApp) return;
+      var box = document.getElementById('fatal') || document.body.appendChild(document.createElement('div'));
+      box.hidden = false;
+      box.style.cssText = 'position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:30px;background:#071a38;color:#f2f5f8;font:18px/1.6 system-ui,sans-serif;text-align:center';
+      box.innerHTML = '<div style="max-width:640px"><div style="font-size:30px;margin-bottom:14px">The tour could not start</div>' +
+        'Some of its files are missing.<br><br><b>Opened from a ZIP?</b> Right-click the ZIP file &rarr; <b>Extract All</b>, ' +
+        'then open <b>index.html</b> (or <b>Start Tour.bat</b>) from the extracted folder.<br><br>' +
+        '</div>';
+    });
+  </script>
+</body>
+</html>
