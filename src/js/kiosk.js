@@ -149,8 +149,8 @@
     var how = {
       floors: floors.map(function (f) { return { lit: f.scenes.length > 0 }; }),
       accent: css.getPropertyValue('--accent-3d') || '#2076ee',
-      sign: K.buildingSign, doors: K.doorSigns,              // the sign on the glass and the boards above the doors
-      yaw: 14,
+      sign: K.buildingSign,                                  // the sign on the glass
+      yaw: 28,                                               // seen from the right corner, as in the picture of the building
       day: !homeNight(),
       still: STILL,
       lite: LITE

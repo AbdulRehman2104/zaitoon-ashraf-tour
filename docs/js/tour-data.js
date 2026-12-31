@@ -47,7 +47,6 @@ window.TOUR_DATA = {
     title: "Zaitoon Ashraf IT Park",
     subtitle: "Turn the building, choose a floor and walk through it in 360°.",
     buildingSign: "img/sign-zaitoon.png",  // the sign on the glass of the 3D building
-    doorSigns: "img/sign-doors.png",       // the boards above its three doors
     homeScene: "o-street",         // photo behind the home screen
     gateScene: "o-it-park",        // what the button "Main entrance" opens
     // places the guided tour stops at, in this order (leave out to visit every place)

@@ -25,7 +25,7 @@ Third Saylani IT Park tour after Ibn-e-Adam and Naya Nazimabad, on the same engi
 
 ## What is measured and what is estimated
 
-- Front, doors, signs, steps, ramp, roof letters: measured in the photo of the front.
+- Front, right side, sign, doors, steps, planters, garage: measured in the picture of the building given by Saylani IT (evening, from the right corner).
 - Position and size of the rooms, depth of the building, back and left side: estimated from the 360° photos. No floor plan was available. With a plan, change `at` in `tour-data.js` and the walls in `building.js`.
 
 ## Changing something
@@ -34,4 +34,4 @@ Third Saylani IT Park tour after Ibn-e-Adam and Naya Nazimabad, on the same engi
 2. New or changed photos: add them to `photos.json`, run `python make-photos.py`, then `python make-phone.py` (the light photos for phones).
 3. Website: run `node build-web.mjs`. It makes `docs/`.
 4. Kiosk: run `node build.mjs`. It makes `Zaitoon-Ashraf-Tour.html`, the whole tour in one file that works without internet.
-5. The sign on the glass and the boards above the doors are pictures made by `python make-sign.py`.
+5. The sign on the glass is a picture made by `python make-sign.py`.
