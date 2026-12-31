@@ -239,61 +239,80 @@
     }
   }
   // Leaves lit by a lamp at the foot of the plant have kind 4: M.x says how much of that light reaches them
-  function lampLight(p, foot, reach, k) { return k * Math.exp(-Math.hypot(p[0] - foot[0], (p[1] - foot[1]) * .8, p[2] - foot[2]) / reach); }
-  // A palm: ringed trunk, a crown of bent leaves. b: the height it stands on, lamp: strength of the light at its foot
+  function lampLight(p, foot, reach, k) { var x = p[0] - foot[0], y = (p[1] - foot[1]) * .8, z = p[2] - foot[2]; return k * Math.exp(-Math.sqrt(x * x + y * y + z * z) / reach); }
+  // One leaf: pointed, from p in the direction (a, el), hanging a little. It is drawn from one side only: the plants outside are painted
+  // without looking at the side, those behind the glass (front) are turned so that they face the street
+  function leaf(m, p, a, el, L, w, r, g, b, glow, ins, front) {      // tens of thousands of them: written straight into the numbers
+    var sx = Math.sin(a), cz = Math.cos(a), ce = Math.cos(el), se = Math.sin(el), px = p[0], py = p[1], pz = p[2], d = L * .46, my = py + se * d, mx = px + sx * ce * d, mz = pz + cz * ce * d;
+    var tx = px + sx * ce * L, ty = py + se * L - L * .16, tz = pz + cz * ce * L, wx = cz * w, wz = sx * w, nx = -sx * se, ny = ce + .15, nz = -cz * se, l = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz), k, i, v;
+    if (front && (mx + wx - px) * (ty - py) - (my - py) * (tx - px) < 0) { wx = -wx; wz = -wz; }
+    nx *= l; ny *= l; nz *= l;
+    while (m.n + 72 > m.v.length) { v = new Float32Array(m.v.length * 2); v.set(m.v); m.v = v; }
+    v = m.v; i = m.n;
+    for (k = 0; k < 6; k++, i += 12) {
+      if (k === 1) { v[i] = mx + wx; v[i + 1] = my; v[i + 2] = mz - wz; } else if (k === 2 || k === 4) { v[i] = tx; v[i + 1] = ty; v[i + 2] = tz; } else if (k === 5) { v[i] = mx - wx; v[i + 1] = my; v[i + 2] = mz + wz; } else { v[i] = px; v[i + 1] = py; v[i + 2] = pz; }
+      v[i + 3] = nx; v[i + 4] = ny; v[i + 5] = nz; v[i + 6] = r; v[i + 7] = g; v[i + 8] = b; v[i + 9] = glow; v[i + 10] = ins; v[i + 11] = m.K;
+    }
+    m.n = i;
+  }
+  // A palm: thin ringed trunk, fronds that rise and bend over, each with many narrow leaves. b: the height it stands on, lamp: strength of the light at its foot
   function palm(m, x, z, h, r, seed, b, lamp) {
-    var R = rnd(seed * 613 + 9), k, j, n = LEAVES < 1 ? 9 : 17, y0 = (b || 0) + h, foot = [x, b || 0, z], g = function (p) { return lamp ? lampLight(p, foot, h * .55, lamp) : 0; };
-    m.K = lamp ? 4 : 0;
-    for (k = 0; k < 8; k++) m.cyl(x, z, foot[1] + h * k / 8, foot[1] + h * (k + 1) / 8 + .01, .105 - .005 * k, .092 - .005 * k, 9, k % 2 ? [.11, .075, .045] : [.085, .058, .034], g([x, foot[1] + h * k / 8, z]), .04);
-    for (k = 0; k < n; k++) {
-      var a = k * 2.39996 + seed, up = .9 - 1.25 * (k / n), len = r * (.85 + .3 * R()), P = [[x, y0, z]], ax = Math.sin(a), az = Math.cos(a), px = az, pz = -ax, c = .55 + .8 * R();
-      var col = [LEAF[0] * c * 1.1, LEAF[1] * c, LEAF[2] * c];
-      for (j = 1; j <= 7; j++) { var t = j / 7, d = len * t; P.push([x + ax * d * (1 - .12 * t), y0 + d * up * (1 - .35 * t) - t * t * len * .62, z + az * d * (1 - .12 * t)]); }
-      for (j = 1; j < 8; j++) {
-        var A = P[j - 1], B = P[j], w = .055 * len * (1.25 - j / 8), l = len * .30 * Math.sin(Math.PI * (j + 1.2) / 10), e0 = g(A);
-        [-1, 1].forEach(function (s) {
-          for (var q = 0; q < 2; q++) {
-            var f = (q + .5) / 2, o = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f];
-            var tip = [o[0] + px * s * l + ax * l * .75, o[1] - l * .32, o[2] + pz * s * l + az * l * .75], e = [o[0] + ax * w, o[1] + .012, o[2] + az * w], i = [o[0] - ax * w, o[1], o[2] - az * w], nn = norm([px * s * .3, 1, pz * s * .3]);
-            m.quad(i, tip, tip, e, nn, col, e0, .04); m.quad(e, tip, tip, i, nn, col, e0, .04);
-            m.quad(i, e, tip, tip, nn, col, e0, .04); m.quad(tip, tip, e, i, nn, col, e0, .04);
-          }
-        });
+    var R = rnd(seed * 613 + 9), few = LEAVES < 1, k, j, q, n = few ? 11 : 17, S = few ? 13 : 27, y0 = b + h, foot = [x, b, z], reach = h * .75; m.K = 4;
+    for (k = 0; k < 12; k++) m.cyl(x, z, b + h * k / 12, b + h * (k + 1) / 12 + .008, .078 - .0022 * k, .070 - .0022 * k, 8, k % 2 ? [.095, .066, .040] : [.070, .048, .028], lampLight([x, b + h * k / 12, z], foot, h * .8, lamp * .6), .04);
+    for (k = 0; k < n; k++) {                              // a frond: it leaves the trunk steeply (the outer ones flatter) and bends over more and more
+      var a = k * 2.39996 + seed, e0 = 1.42 - 1.25 * (k / n), bend = 1.25 + .45 * R(), len = r * (.86 + .28 * R()), ax = Math.sin(a), az = Math.cos(a), c = .5 + .75 * R(), P = [[x, y0, z]], E = [], G = 12;
+      for (j = 0; j < G; j++) { var e = e0 - bend * Math.pow((j + .5) / G, 1.4), d = len / G; E.push(e); P.push([P[j][0] + ax * Math.cos(e) * d, P[j][1] + Math.sin(e) * d, P[j][2] + az * Math.cos(e) * d]); }
+      for (j = 0; j < G; j += 2) { var A = P[j], B = P[j + 2], w = .014 * (1.25 - j / G); m.quad([A[0] + az * w, A[1], A[2] - ax * w], [B[0] + az * w, B[1], B[2] - ax * w], [B[0] - az * w, B[1], B[2] + ax * w], [A[0] - az * w, A[1], A[2] + ax * w], [0, 1, 0], [.10, .10, .035], lampLight(A, foot, reach, lamp), .04); }
+      for (j = 0; j < S; j++) for (q = -1; q < 2; q += 2) {
+        var t = .10 + .895 * (j + .5) / S, i = Math.min(G - 1, Math.floor(t * G)), f = t * G - i, o = [lerp(P[i][0], P[i + 1][0], f), lerp(P[i][1], P[i + 1][1], f), lerp(P[i][2], P[i + 1][2], f)], ce = Math.cos(E[i]), se = Math.sin(E[i]);
+        var T = [ax * ce, se, az * ce], U = [-ax * se, ce, -az * se], v = .42 + .25 * (R() - .5), side = [q * az * Math.cos(v) + U[0] * Math.sin(v), U[1] * Math.sin(v), -q * ax * Math.cos(v) + U[2] * Math.sin(v)];
+        var b0 = 1.08 - .62 * t, D = [0, 1, 2].map(function (n) { return T[n] * Math.cos(b0) + side[n] * Math.sin(b0); }), W = norm([0, 1, 2].map(function (n) { return T[n] * Math.sin(b0) - side[n] * Math.cos(b0); }));
+        var l = len * .30 * Math.pow(Math.sin(Math.PI * Math.min(1, .20 + t * .74)), .7) * (.85 + .3 * R()), h = (few ? .034 : .0165) * (1.2 - .5 * t), M = [0, 1, 2].map(function (n) { return o[n] + D[n] * l * .42; });
+        m.quad(o, [M[0] + W[0] * h, M[1] + W[1] * h, M[2] + W[2] * h], [o[0] + D[0] * l, o[1] + D[1] * l - l * .28, o[2] + D[2] * l], [M[0] - W[0] * h, M[1] - W[1] * h, M[2] - W[2] * h], norm([U[0] - side[0] * .4, U[1], U[2] - side[2] * .4]),
+          [LEAF[0] * c * (.8 + .5 * R()), LEAF[1] * c * (.8 + .5 * R()), LEAF[2] * c * .9], lampLight(o, foot, reach, lamp * (.2 + 1.8 * Math.pow(R(), 2.5))), .04);
       }
     }
     m.K = 0;
   }
-  // Long pointed leaves around one point
-  function rosette(m, p, size, n, R, foot, reach, lamp, ins) {
+  // Narrow pointed leaves around one point. light: how strongly the lamp at the foot of the plant reaches them; only some leaves are turned to it
+  function rosette(m, p, size, n, R, foot, reach, lamp, ins, front, dark) {
+    var near = dark || !lamp ? 0 : lampLight(p, foot, reach, lamp), wide = LEAVES < 1 ? .15 : .112;
     for (var j = 0; j < n; j++) {
-      var a = j * 2.39996 + R() * .5, el = 1.25 - 1.55 * (j / n) + (R() - .5) * .3, L = size * (.75 + .5 * R()), w = L * .115, sx = Math.sin(a), cz = Math.cos(a), ce = Math.cos(el), se = Math.sin(el);
-      var M = [p[0] + sx * ce * L * .5, p[1] + se * L * .5, p[2] + cz * ce * L * .5], T = [p[0] + sx * ce * L, p[1] + se * L - L * .16, p[2] + cz * ce * L], A = [M[0] + cz * w, M[1], M[2] - sx * w], B = [M[0] - cz * w, M[1], M[2] + sx * w];
-      var c = .55 + .95 * R(), col = [LEAF[0] * c * 1.2, LEAF[1] * c * 1.05, LEAF[2] * c], n0 = norm([-sx * se, ce + .15, -cz * se]), g = lampLight(M, foot, reach, lamp * (.18 + 1.35 * Math.pow(R(), 1.8)));
-      m.quad(p, A, T, B, n0, col, g, ins); m.quad(B, T, A, p, n0, col, g, ins);
+      var L = size * (.70 + .55 * R()), c = (.42 + 1.0 * R()) * (dark || 1), t = R(); t *= t * Math.sqrt(t);
+      leaf(m, p, j * 2.39996 + R() * .7, 1.30 - 1.60 * (j / n) + (R() - .5) * .4, L, L * wide, LEAF[0] * c * 1.15, LEAF[1] * c, LEAF[2] * c * .9, near * (.06 + 2.1 * t), ins, front);
     }
   }
-  // A shrub as in the planters: pale stems that open like a fan, each with rosettes of long leaves, and a lamp at its foot
-  function shrub(m, x, y, z, h, r, seed, lamp, ins) {
-    var R = rnd(seed * 389 + 11), few = LEAVES < 1, n = Math.round((few ? 5 : 8) * (h > 1.2 ? 1 : .7)), k, i, foot = [x, y, z + .12], reach = h * .36, size = Math.min(.33, .13 + h * .10) * (few ? 1.2 : 1);
+  // A shrub as in the planters: thin pale stems that open like a fan, twigs with rosettes of narrow leaves from the lower third to the top, darkness between them, a lamp at the foot
+  function shrub(m, x, y, z, h, r, seed, lamp, ins, front) {
+    var R = rnd(seed * 389 + 11), few = LEAVES < 1, big = h > 1.2, n = few ? (big ? 6 : 4) : Math.round(4 + h * 2.4), side = few ? (big ? 6 : 4) : Math.round(5 + h * 3.2), k, i, foot = [x, y, z + .10], reach = h * .40, size = Math.min(.215, .10 + h * .055) * (few ? 1.45 : 1), wood = [.120, .075, .038];
+    var stick = function (a, b, w, g) { m.limb([[a[0], a[1], a[2], w, w], [b[0], b[1], b[2], w * .75, w * .75]], 3, wood, ins); glowLast(m, 3, g); };
     m.K = 4; ins = ins || .04;
+    for (k = 0; k < (few ? 14 : 20 + h * 22); k++) { var e = Math.sqrt(R()) * r * .62, c = R() * 6.2832, u = .34 + .50 * R(); rosette(m, [x + Math.sin(c) * e * (.35 + .8 * u), y + h * u, z + Math.cos(c) * e * .8 * (.35 + .8 * u)], size * 1.35, 4, R, foot, reach, 0, ins, front, .28); }
     for (k = 0; k < n; k++) {
-      var a = k * 2.39996 + seed, out = r * (.45 + .6 * R()), top = h * (.55 + .42 * R()), sx = Math.sin(a), cz = Math.cos(a), P = [];
-      for (i = 0; i <= 3; i++) { var t = i / 3; P.push([x + sx * (.03 + out * t * (.45 + .55 * t)), y + top * t, z + cz * (.03 + out * t * (.45 + .55 * t)) * .8]); }
-      for (i = 0; i < 3; i++) m.limb([P[i], P[i + 1]].map(function (p, q) { var w = .024 * (1 - (i + q) * .2) * Math.min(1.2, .6 + h * .25); return [p[0], p[1], p[2], w, w]; }), few ? 4 : 5, [.150, .095, .050], ins), glowLast(m, few ? 4 : 5, lampLight(P[i], foot, reach * 1.3, lamp * .42));
-      rosette(m, P[3], size, few ? 11 : 19, R, foot, reach, lamp, ins);
-      for (i = 0; i < (few ? 2 : 5); i++) { var u = .40 + .55 * R(), b = R() * 6.28, q = [lerp(P[1][0], P[3][0], u) + Math.sin(b) * r * .22, y + top * (.42 + .5 * u) + (R() - .3) * h * .08, lerp(P[1][2], P[3][2], u) + Math.cos(b) * r * .20]; rosette(m, q, size * .92, few ? 9 : 14, R, foot, reach, lamp, ins); }
+      var a = k * 2.39996 + seed, out = r * (.30 + .72 * Math.sqrt((k + .5) / n)) * (.85 + .3 * R()), top = h * (1.0 - .34 * Math.pow((k + .5) / n, 1.4) + .06 * (R() - .5)) - size * .6, sx = Math.sin(a), cz = Math.cos(a) * .8;
+      var at = function (t) { return [x + sx * (.02 + out * (.42 * t + .58 * t * t)), y + top * t, z + cz * (.02 + out * (.42 * t + .58 * t * t))]; };
+      for (i = 0; i < 4; i++) stick(at(i / 4), at((i + 1) / 4), .0155 * (1 - i * .17) * Math.min(1.15, .65 + h * .2), lampLight(at(i / 4), foot, reach * 1.25, lamp * .46));
+      rosette(m, at(1), size * 1.12, few ? 9 : 13, R, foot, reach, lamp, ins, front);
+      for (i = 0; i < side; i++) {
+        var t = .36 + .60 * (i + R()) / side, b = i * 2.39996 + k + R(), o = at(t), l = r * (.10 + .26 * R()) * (1.15 - .35 * t), q = [o[0] + Math.sin(b) * l, o[1] + l * (.35 + .4 * R()), o[2] + Math.cos(b) * l * .85];
+        if (!few || i % 2) stick(o, q, .0065, lampLight(o, foot, reach * 1.1, lamp * .40));
+        rosette(m, q, size, few ? 7 : 10, R, foot, reach, lamp, ins, front);
+      }
     }
     m.K = 0;
   }
   function bulb(m, x, y, z, r, col, glow) { var s = [col, 0, glow]; m.skin([[-1, .01], [-.6, .8], [0, 1], [.6, .8], [1, .01]].map(function (q) { var g = []; for (var i = 0; i < 9; i++) { var a = i / 9 * 6.2832; g.push([x + Math.sin(a) * r * q[1], y + r * q[0], z + Math.cos(a) * r * q[1]]); } return g; }), true, function () { return s; }, -1); }
-  function glowLast(m, seg, g) { for (var i = m.n - seg * 72; i < m.n; i += 12) m.v[i + 9] = g; }      // light on the piece of stem made last
-  // Low planting along the edge of the planters
-  function ground(m, x0, z0, x1, z1, y, n, seed, lamp) {
-    var R = rnd(seed * 211 + 5), k; m.K = 4; if (LEAVES < 1) n = Math.ceil(n * .6);
-    for (k = 0; k < n; k++) { var p = [lerp(x0, x1, (k + R()) / n), y + .03 + .07 * R(), lerp(z0, z1, R())]; rosette(m, p, .17 + .10 * R(), LEAVES < 1 ? 9 : 13, R, [p[0], y, p[2]], .8, lamp * R() * R(), .04); }
+  function glowLast(m, seg, g) { for (var i = m.n - seg * 72; i < m.n; i += 12) { m.v[i + 9] = g; m.v[i + 11] = m.K; } }      // light on the piece of stem made last
+  // Low, thick planting that fills a planter: dark inside, small rosettes all over it, lighter near the lamps (feet: [x, z] of them)
+  function ground(m, x0, z0, x1, z1, y, seed, lamp, feet) {
+    var R = rnd(seed * 211 + 5), few = LEAVES < 1, d = few ? .30 : .155, nx = Math.max(1, Math.round((x1 - x0) / d)), nz = Math.max(1, Math.round((z1 - z0) / d)), i, k; m.K = 4;
+    m.box(x0 + .13, y, z0 + .13, x1 - .13, y + .09, z1 - .13, [LEAF[0] * .20, LEAF[1] * .20, LEAF[2] * .20], 0, .04);
+    for (i = 0; i < nx; i++) for (k = 0; k < nz; k++) {
+      var p = [lerp(x0, x1, (i + R()) / nx), y + (k === nz - 1 || i === nx - 1 || !i ? .03 + .08 * R() : .07 + .09 * R()), lerp(z0, z1, (k + R()) / nz)], g = 0, q, e, f; for (q = 0; q < feet.length; q++) { e = p[0] - feet[q][0]; f = p[2] - feet[q][1]; e = e * e + f * f; if (e < 4) g = Math.max(g, Math.exp(-Math.sqrt(e) / .42)); }
+      rosette(m, p, (.125 + .06 * R()) * (few ? 1.7 : 1), few ? 7 : 9, R, [p[0], y, p[2]], 1, lamp * (g + .035), .04);
+    }
     m.K = 0;
   }
-
   // A glass wall from a to b (the outside is on the left hand when walking from b to a), n bays, dark frames (half: how thick), cross bars at the heights given
   function glazing(m, g, ax, az, bx, bz, y0, y1, n, seed, bars, R, half) {
     half = half || .017;
@@ -473,7 +492,7 @@
     plate(m, y, [.50, .47, .43]); shell(m, lid, h, true); upperFront(lid, h, .45, 1.70, [2.05]);
     front(lid, lg, 0, h, [.03, 1.05, 2.18], 0); posts(lid, 0, h); lid.K = 0; lid.box(GL + .02, h - .42, ZG - .16, GR - .02, h, ZG - .05, BAND, 0, 0);
     // plants and small lamps behind the glass, as in the evening picture; they belong to the front, so the opened floor stays as in the photos
-    [[-5.35, 2.25, .62, 3], [-3.75, 1.35, .45, 5], [-2.75, 1.0, .40, 8], [-1.65, .95, .36, 9], [.35, 1.05, .42, 12], [1.05, 1.3, .42, 14], [2.15, 1.25, .42, 15], [3.05, 1.45, .48, 17], [4.15, 1.15, .36, 20], [5.0, 2.3, .62, 22]].forEach(function (q) { shrub(lid, q[0], .14, ZG - .42, q[1], q[2], q[3], 5.5, .12); });
+    [[-5.30, 2.35, .66, 3], [-3.65, 1.55, .52, 5], [-2.70, 1.15, .44, 8], [-1.60, 1.20, .44, 9], [.35, 1.25, .48, 12], [1.15, 1.55, .50, 14], [2.15, 1.35, .46, 15], [3.10, 1.75, .56, 17], [4.05, 1.25, .42, 20], [4.95, 2.40, .66, 22]].forEach(function (q) { shrub(lid, q[0], .14, ZG - .48, q[1], q[2], q[3], 4.5, .12, true); });
     [-5.6, -3.55, -2.2, -.95, .75, 2.75, 4.2].forEach(function (q, i) { bulb(lid, q, .30 + .28 * (i % 3), ZG + .07, .05, [1, .50, .12], 10); });
     var OAK = [.47, .27, .125], T1 = [.020, .16, .19], T2 = [.20, .19, .055], CREAMY = [.60, .54, .44];
     rooms(m, y, [[2.98, 1.45, 3.06, 2.35, 1.1, OAK], [2.98, 3.15, 3.06, ZG - .12, 1.1, OAK], [2.98, -.75, 3.06, 1.45, 1.1], [3.06, -.83, XR - .2, -.75, 1.1, [.24, .23, .22]],
@@ -528,7 +547,7 @@
     lid.K = 11; lid.box(GL, 2.66, ZG - .1, GR, h, ZG + .05, PLASTER, 3.95, { nz: .6 }); lid.K = .55; lid.box(GL, 2.63, ZG - .02, GR, 2.71, ZG + .07, POST, 0, 0); lid.K = 0;
     // desks with screens and a few plants along the glass, as in the evening picture
     for (k = 0; k < 11; k++) { x = -3.6 + k * .82; if (k === 5) continue; lid.box(x - .30, .50, ZG - .62, x + .30, .54, ZG - .28, [.030, .060, .075], 0, .1); lid.box(x - .17, .60, ZG - .46, x + .17, .84, ZG - .43, [.020, .055, .070], 0, .1); lid.box(x - .02, .54, ZG - .47, x + .02, .62, ZG - .44, DARK, 0, .1); lid.box(x + .33, .30, ZG - .50, x + .55, .72, ZG - .46, [.025, .050, .062], 0, .1); }
-    [[-5.1, 1.15, .42, 31], [-3.25, .8, .28, 33], [.45, .8, .28, 36], [2.95, .75, .28, 39], [5.0, 1.25, .46, 42]].forEach(function (q) { shrub(lid, q[0], .14, ZG - .40, q[1], q[2], q[3], 2.6, .25); });
+    [[-5.1, 1.15, .42, 31], [-3.25, .8, .28, 33], [.45, .8, .28, 36], [2.95, .75, .28, 39], [5.0, 1.25, .46, 42]].forEach(function (q) { shrub(lid, q[0], .14, ZG - .42, q[1], q[2], q[3], 2.2, .25, true); });
     var GRASS = [.055, .19, .020], CREAMY = [.60, .54, .44];
     rooms(m, y, [[XL + .2, .36, -3.9, .44, 1.1], [-2.9, .36, 1.5, .44, 1.1], [2.5, .36, 2.98, .44, 1.1], [2.98, -.75, 3.06, 1.6, 1.1], [3.06, -.83, XR - .2, -.75, 1.1, [.24, .23, .22]], [2.98, ZB + .14, 3.06, -.75, 1.1]]);
     // lobby: stairs, plant wall with the glass door
@@ -583,15 +602,16 @@
     return { m: m, h: POD };
   }
   // The plants in front and beside it. They sink away when the ground floor is opened, so nothing hides the rooms
-  var FEET = [-6.25, -5.35, -3.35, .35, 2.35, 3.35, 5.85, 6.8];                                // where the lamps stand in the planters
+  var FEET = [-6.30, -5.35, -3.35, .35, 2.35, 3.35, 5.75, 6.75];                                // where the lamps stand in the planters
   function greens() {
-    var m = new Mesh();
-    [[2.15, .62], [1.95, .52], [1.85, .55], [1.80, .52], [1.25, .38], [1.50, .46], [2.35, .60], [2.55, .62]].forEach(function (q, i) { shrub(m, FEET[i], BED, 5.35 + (i % 2) * .18, q[0], q[1], i * 3 + 2, 8.5); });
-    [[-4.45, .62, .42], [-2.85, .72, .34], [-.35, .70, .36], [.95, .80, .36], [1.6, .55, .3], [3.85, 1.25, .34], [4.55, .5, .35], [5.2, .6, .35], [7.05, .7, .3]].forEach(function (q, i) { shrub(m, q[0], BED, 5.5 + (i % 3) * .12, q[1], q[2], i * 5 + 4, 4.5); });
-    ground(m, -6.8, 5.75, STEPS[0] - .12, 6.0, BED, 34, 3, 4); ground(m, STEPS[1] + .12, 5.75, 7.3, 6.0, BED, 62, 5, 4); ground(m, -6.8, 5.0, STEPS[0] - .12, 5.6, BED, 20, 7, 3); ground(m, STEPS[1] + .12, 5.0, 7.3, 5.6, BED, 36, 9, 3); ground(m, 6.9, 1.3, 7.35, 5.6, BED, 22, 11, 3);
-    shrub(m, 6.75, BED, 3.6, 2.5, .62, 51, 6); shrub(m, 6.65, BED, 2.2, 1.7, .5, 53, 5);
-    // on the garden wall and the garage: a palm between two shrubs
-    ground(m, 6.2, -1.0, 7.35, .85, 1.85, 22, 13, 4); shrub(m, 6.75, 1.86, -.25, 2.35, .72, 57, 8); ground(m, 6.2, -4.9, 7.35, -1.4, 2.30, 24, 17, 4); shrub(m, 6.75, 2.31, -4.1, 2.3, .95, 59, 8); palm(m, 6.75, -2.2, 2.0, 1.75, 11, 2.31, 1.6); shrub(m, 6.6, 2.31, -3.2, 1.5, .6, 61, 6);
+    var m = new Mesh(), L = FEET.map(function (x, i) { return [x, 5.35 + (i % 2) * .18]; }).concat([[6.75, 3.6], [6.65, 2.2]]), W = [[6.55, .05], [6.95, -4.1], [6.95, -1.95]];
+    [[2.25, .70], [2.0, .58], [1.95, .62], [1.90, .60], [1.35, .46], [1.65, .54], [2.55, .78], [2.80, .82]].forEach(function (q, i) { shrub(m, FEET[i], BED, L[i][1], q[0], q[1], i * 3 + 2, 6.5); });
+    [[-4.45, .72, .46], [-2.85, .85, .40], [-.35, .80, .42], [1.0, .90, .42], [1.65, .70, .36], [3.95, 1.20, .40], [4.60, .62, .40], [5.15, .72, .38], [7.05, .8, .36]].forEach(function (q, i) { shrub(m, q[0], BED, 5.55 + (i % 3) * .10, q[1], q[2], i * 5 + 4, 3.2); });
+    ground(m, -6.86, 5.05, STEPS[0] - .09, 6.08, BED, 3, 5, L); ground(m, STEPS[1] + .09, 5.05, 7.42, 6.08, BED, 5, 5, L); ground(m, 6.12, 1.1, 7.42, 5.05, BED, 11, 5, L);
+    shrub(m, 6.75, BED, 3.6, 2.6, .72, 51, 5); shrub(m, 6.65, BED, 2.2, 1.9, .58, 53, 5);
+    // on the garden wall and the garage: a palm between two high shrubs
+    ground(m, 6.08, -1.12, 7.44, .92, 1.85, 13, 5, W); shrub(m, 6.55, 1.86, .05, 2.45, .72, 57, 6.5); ground(m, 6.08, -5.05, 7.44, -1.28, 2.30, 17, 5, W); shrub(m, 6.95, 2.31, -4.1, 2.45, .95, 59, 6.5); palm(m, 6.95, -1.95, 2.15, 1.75, 11, 2.31, 3.2); shrub(m, 6.6, 2.31, -3.1, 1.6, .62, 61, 5);
+    FEET.forEach(function (x, i) { bulb(m, x + .10, BED + .17, L[i][1] + .52, .026, [1, .56, .14], 9); });
     return m;
   }
   // Around it: the paved forecourt, neighbours, lamp posts, cars
@@ -671,7 +691,7 @@
   // 10 grey stone in thin layers (planters, ramp), 11 plaster and concrete, 12 roller blind with light behind it, 13 polished marble, 14 lattice window.
   // For 10 and 11, x says how lamps light the wall: after the point how strong, before it which ones
   // (0 the small lamps under the slab, 1 only a soft glow, 2 lamps on the ground, 3 the lamps in the canopy, 4 the line of light on the canopy).
-  var F_SOLID = HEAD + 'const float SPOT[6]=float[6](' + SPOTS.map(function (q) { return q.toFixed(3); }) + ');const vec2 GLX=vec2(' + GL.toFixed(3) + ',' + ((GR - GL) / 6).toFixed(4) + ');in vec3 P,L,N,C,M;uniform float lit,hot,H,mir;uniform vec3 acc,eye;uniform vec4 spot;out vec4 o;' + SKY + SHADE + OUTLINE +
+  var F_SOLID = HEAD + 'const float SPOT[6]=float[6](' + SPOTS.map(function (q) { return q.toFixed(3); }) + ');const float FOOT[8]=float[8](' + FEET.map(function (q) { return q.toFixed(3); }) + ');const vec2 GLX=vec2(' + GL.toFixed(3) + ',' + ((GR - GL) / 6).toFixed(4) + ');in vec3 P,L,N,C,M;uniform float lit,hot,H,mir;uniform vec3 acc,eye;uniform vec4 spot;out vec4 o;' + SKY + SHADE + OUTLINE +
     'void main(){if(P.y<-.004)discard;vec3 n=normalize(N),v=normalize(eye-P);float k=M.z,metal=k<1.5?k:0.,ins=clamp(M.y,0.,1.),stone=step(9.5,k)*step(k,11.5),gl=M.x*(1.-stone),al=abs(n.x)>abs(n.z)?P.z:P.x;vec3 col,C0=C;' +
     'float far=length(eye-P),fine=smoothstep(34.,12.,far);vec3 r0=reflect(-v,n);float rl=log2(max(length(dFdx(r0)),length(dFdy(r0)))*900.+.0001);' +
     'if(k>1.5&&k<2.5){' +                                                             // lit rooms behind small windows
@@ -712,17 +732,17 @@
     'light=mix(vec3(.38,.345,.30),vec3(.46,.55,.70),.5+.5*n.y)*mix(1.,.34,ins)+vec3(1.80,1.62,1.34)*sun*(1.-ins*.8)+max(M.y,0.)*vec3(1.,.80,.58)*lit*ao*.20;}else{' +
     // the lamps on the ground, the small lamps in the canopy, and the light that falls out of the rooms
     'if(stone>.5&&n.y<.6){float cd=floor(M.x+.001),pw=fract(M.x);light+=vec3(.25,.170,.128);if(cd<.5){float u=9.;for(int i=0;i<6;i++)u=min(u,abs(al-SPOT[i]));float h=max(2.93-L.y,0.),wd=.13+.34*h;' +
-    'light+=vec3(1.,.37,.085)*pw*lit*(4.6*exp(-u*u/(wd*wd))*exp(-h*1.25)+.24*exp(-h*.45)+.70*exp(-max(L.y-.3,0.)*1.7));}else if(cd<1.5)light+=vec3(1.,.50,.24)*pw*(.42*exp(-max(P.y-3.,0.)*.12)+(abs(n.x)>.5?.75*exp(-max(4.7-P.z,0.)*1.1):0.));' +
+    'light+=vec3(1.,.37,.085)*pw*lit*(4.6*exp(-u*u/(wd*wd))*exp(-h*1.25)+.24*exp(-h*.45)+.35*exp(-max(L.y-.3,0.)*1.7));float ft=0.;if(n.z>.5)for(int i=0;i<8;i++)ft=max(ft,exp(-length(vec2(al-FOOT[i],max(L.y-.35,0.)*.55))*3.0));light+=vec3(1.,.33,.04)*pw*lit*2.6*ft;}else if(cd<1.5)light+=vec3(1.,.50,.24)*pw*(.42*exp(-max(P.y-3.,0.)*.12)+(abs(n.x)>.5?.75*exp(-max(4.7-P.z,0.)*1.1):0.));' +
     'else if(cd>3.5)light+=vec3(1.,.37,.085)*pw*lit*(n.z>.5?4.5*exp(-max(L.y-.27,0.)*9.)+1.1*exp(-max(L.y-.27,0.)*2.2):.35);' +                            // parapet: a line of light at its foot
     'else if(cd>2.5){float u=(fract((al-GLX.x)/GLX.y)-.5)*GLX.y,h=max(3.40-L.y,0.),wd=.10+.52*h;light+=vec3(1.,.37,.085)*pw*lit*(4.0*exp(-u*u/(wd*wd))*exp(-h*1.6)+.45);}' +      // below the canopy
     'else{float h=max(P.y,0.);light+=vec3(1.,.60,.32)*pw*lit*.75*exp(-h*1.4);}}' +
     'float can=(1.-ins)*smoothstep(-7.2,-6.2,P.x)*smoothstep(7.0,5.9,P.x)*smoothstep(4.30,4.42,P.z)*smoothstep(7.4,5.0,P.z)*smoothstep(3.05,2.85,P.y);' +
-    'bool leaf=k>3.5&&k<4.5;if(leaf)light*=vec3(.15,.33,.17);else if(stone<.5)light+=vec3(1.,.60,.30)*can*(.05+.44*max(n.y,0.)+.10*max(n.z,0.)+.10*abs(n.x));' +
+    'bool leaf=k>3.5&&k<4.5;if(leaf)light*=vec3(.20,.44,.18);else if(stone<.5)light+=vec3(1.,.60,.30)*can*(.05+.44*max(n.y,0.)+.10*max(n.z,0.)+.10*abs(n.x));' +
     // light that falls out of the door above the steps
     'float d=length((P-vec3(-1.66,1.1,5.2))*vec3(.8,1.,.8));light+=(1.-ins)*step(n.z,.5)*vec3(1.,.58,.28)*.95*exp(-d*1.25)*(.35+.65*n.y);}' +
     'vec3 r=reflect(-v,n);float coat=step(7.5,k)*step(k,9.5),marble=step(12.5,k)*step(k,13.5),blur=coat>.5?max(k>8.5?.8:1.3,rl):mix(mix(4.8,2.4,marble),3.1,metal);' +
     'vec3 en=mix(mix(vec3(.010,.010,.014),vec3(.26,.23,.20),day),env(vec3(r.x,abs(r.y)+.02,r.z),blur),smoothstep(-.22,.20,r.y));' +
-    'float nv=max(dot(n,v),0.),f=pow(1.-nv,5.);vec3 F=mix(vec3(.035),C0*1.5+.02,metal);F+=(1.-F)*f*mix(.25,.6,metal);if(coat>.5)F=vec3(.045+.80*pow(1.-nv,4.));if(marble>.5)F=vec3(.05+.62*f)*max(n.y,.15);if(stone>.5)F*=.35;' +
+    'float nv=max(dot(n,v),0.),f=pow(1.-nv,5.);vec3 F=mix(vec3(.035),C0*1.5+.02,metal);F+=(1.-F)*f*mix(.25,.6,metal);if(coat>.5)F=vec3(.045+.80*pow(1.-nv,4.));if(marble>.5)F=vec3(.05+.62*f)*max(n.y,.15);if(stone>.5)F*=.35;if(k>3.5&&k<4.5)F*=.10;' +
     'float pn=.90+.20*h21(floor(vec2(P.x+P.z,P.y)*.57));' +
     'if(M.y>.7&&n.y>.9&&k<.2){vec2 q=fract(P.xz*vec2(.55,.7))-.5;light+=vec3(1.,.72,.42)*lit*exp(-dot(q,q)*9.)*.22*(.4+.6*f);}' +
     'col=C0*light*(1.-metal*.45)+en*F*(1.-ins)*mix(1.,pn,metal);' +
@@ -806,7 +826,7 @@
   // Glow, then a deep blue veil where the title and the buttons are, so their text stays easy to read
   var F_FINAL = HEAD + 'in vec2 U;uniform sampler2D tex,b1,b2,ao;uniform float bloom,veil,shade;uniform vec4 stg;uniform vec2 vw;uniform float day;out vec4 o;' +
     'void main(){vec3 c=texture(tex,U).rgb;c*=mix(1.,texture(ao,U).x,shade*smoothstep(1.3,.35,max(c.r,max(c.g,c.b))));' +
-    'c+=bloom*(texture(b1,U).rgb*.36+texture(b2,U).rgb*.50);' +
+    'c+=bloom*(texture(b1,U).rgb*.28+texture(b2,U).rgb*.20);' +
     'vec2 e=abs(vec2(U.x,1.-U.y)-stg.xy)/(stg.zw*.5);float k=smoothstep(.74,1.75,length(e*vw))*veil;' +
     'c=mix(c,day>.5?min(c,vec3(1.))*.44+vec3(.003,.016,.055):min(c,vec3(.8))*.13+vec3(.0022,.0085,.0330),k);' +
     'c*=1.25-.30*day;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));' +
@@ -1163,6 +1183,7 @@
     }
 
     /* ---------- drawing ---------- */
+    function sides(p) { if (p.side) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE); }      // the leaves of the plants outside are painted from both sides
     var solids = [];                                            // what drawFloors(1) has drawn
     function drawFloors(mir) {                                // solids, sky behind them, then everything see-through
       var i, p, u = pSolid.u;
@@ -1174,11 +1195,11 @@
       if (mir > 0) solids = all;
       if (mir > 0 && !lite) {                                  // depth first, so that hidden walls are never painted
         var w = pDepth.u; gl.useProgram(pDepth.p); gl.uniformMatrix4fv(w.VP, false, cam.VP); gl.uniform1f(w.mir, mir); gl.colorMask(false, false, false, false);
-        for (i = 0; i < all.length; i++) { p = all[i]; gl.uniform3f(w.T, p.x, p.y, p.z); gl.bindVertexArray(p.m.a); gl.drawArrays(gl.TRIANGLES, 0, p.m.n); }
+        for (i = 0; i < all.length; i++) { p = all[i]; sides(p); gl.uniform3f(w.T, p.x, p.y, p.z); gl.bindVertexArray(p.m.a); gl.drawArrays(gl.TRIANGLES, 0, p.m.n); }
         gl.colorMask(true, true, true, true); gl.useProgram(pSolid.p); gl.depthFunc(gl.LEQUAL);
       }
       for (i = 0; i < all.length; i++) {
-        p = all[i];
+        p = all[i]; sides(p);
         gl.uniform3f(u.T, p.x, p.y, p.z); gl.uniform1f(u.lit, p.litNow); gl.uniform1f(u.hot, p.hot); gl.uniform1f(u.H, p.h);
         if (opened > 0 && p === parts[opened] && aim.on > .01) gl.uniform4f(u.spot, aim.x, aim.z + p.z, aim.r, aim.on * openT); else gl.uniform4f(u.spot, 0, 0, 1, 0);
         gl.bindVertexArray(p.m.a); gl.drawArrays(gl.TRIANGLES, 0, p.m.n);
@@ -1206,7 +1227,7 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, rt.df); gl.viewport(0, 0, rt.ao.w, rt.ao.h);
       gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.CULL_FACE);
       gl.useProgram(pDepth.p); gl.uniformMatrix4fv(u.VP, false, cam.VP); gl.uniform1f(u.mir, 1);
-      solids.forEach(function (p) { put(p.m, p); });
+      solids.forEach(function (p) { sides(p); put(p.m, p); });
       gl.disable(gl.CULL_FACE); put(ground, { x: 0, y: 0, z: 0 }); gl.disable(gl.DEPTH_TEST);
     }
     function drawGround() {
